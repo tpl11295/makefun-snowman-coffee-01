@@ -35,8 +35,12 @@ def main():
     out_dir = os.environ.get("OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.png")
+    # Decode and validate the payload before writing anything, so a bad
+    # embed fails here with a clear message instead of a corrupt output.
+    image_bytes = base64.b64decode(IMAGE_B64)
+    assert image_bytes[:2] == b"\xff\xd8", "embedded image is not a JPEG"
     with open(path, "wb") as fh:
-        fh.write(base64.b64decode(IMAGE_B64))
+        fh.write(image_bytes)
     # Gate self-check: 1024x1024 and at most 1 MiB, or fail loudly.
     size = os.path.getsize(path)
     width, height = jpeg_size(path)
